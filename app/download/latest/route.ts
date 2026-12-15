@@ -7,5 +7,6 @@ export async function GET() {
   return redirectToLatestReleaseAsset({
     apiUrl: latestReleaseApiUrl,
     fallbackUrl: releasesPageUrl,
+    preferZip: true,
   });
 }

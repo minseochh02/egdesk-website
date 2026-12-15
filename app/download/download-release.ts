@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 
 const downloadableAssetPattern = /\.(dmg|exe|msi|pkg|zip|tar\.gz|apk)$/i;
+const zipAssetPattern = /\.zip$/i;
 const apkAssetPattern = /\.apk$/i;
 const ignoredAssetPattern = /\.(blockmap|sha256|sig|yml|yaml|json)$/i;
 
@@ -32,17 +33,29 @@ function githubRequestHeaders(): HeadersInit {
   return headers;
 }
 
-type ApkAssetSelection = {
+type ReleaseAssetSelection = {
   preferApk?: boolean;
+  /** Prefer a .zip portable build (e.g. EGDesk website download). Falls back to installer assets. */
+  preferZip?: boolean;
   /** When set, match this release asset filename (case-insensitive) before any other APK. */
   apkAssetName?: string;
 };
 
 function selectDownloadAsset(
   assets: GitHubReleaseAsset[] = [],
-  apkSelection: ApkAssetSelection = {},
+  selection: ReleaseAssetSelection = {},
 ) {
-  const { preferApk, apkAssetName } = apkSelection;
+  const { preferApk, preferZip, apkAssetName } = selection;
+  if (preferZip) {
+    const zipAsset = assets.find(
+      (asset) =>
+        zipAssetPattern.test(asset.name) &&
+        !ignoredAssetPattern.test(asset.name) &&
+        Boolean(asset.browser_download_url),
+    );
+    if (zipAsset) return zipAsset;
+  }
+
   if (preferApk || apkAssetName) {
     if (apkAssetName) {
       const target = apkAssetName.toLowerCase();
@@ -77,9 +90,9 @@ function selectDownloadAsset(
 
 function downloadUrlFromRelease(
   release: GitHubRelease | null | undefined,
-  apkSelection: ApkAssetSelection = {},
+  selection: ReleaseAssetSelection = {},
 ): string | undefined {
-  return selectDownloadAsset(release?.assets, apkSelection)?.browser_download_url;
+  return selectDownloadAsset(release?.assets, selection)?.browser_download_url;
 }
 
 async function fetchGitHubJson<T>(url: string): Promise<T | null> {
@@ -94,10 +107,10 @@ async function fetchGitHubJson<T>(url: string): Promise<T | null> {
 /** Prefer GitHub "latest", but fall back to the newest stable release that has a matching asset. */
 async function resolveLatestInstallerDownloadUrl(
   apiLatestUrl: string,
-  apkSelection: ApkAssetSelection = {},
+  selection: ReleaseAssetSelection = {},
 ): Promise<string | null> {
   const latest = await fetchGitHubJson<GitHubRelease>(apiLatestUrl);
-  const fromLatest = downloadUrlFromRelease(latest, apkSelection);
+  const fromLatest = downloadUrlFromRelease(latest, selection);
   if (fromLatest) return fromLatest;
 
   const listUrl = apiLatestUrl.replace(/\/releases\/latest$/u, '/releases?per_page=30');
@@ -106,24 +119,26 @@ async function resolveLatestInstallerDownloadUrl(
 
   for (const release of releases) {
     if (release.draft || release.prerelease) continue;
-    const url = downloadUrlFromRelease(release, apkSelection);
+    const url = downloadUrlFromRelease(release, selection);
     if (url) return url;
   }
 
   return null;
 }
 
-type RedirectLatestReleaseOptions = LatestReleaseConfig & ApkAssetSelection;
+type RedirectLatestReleaseOptions = LatestReleaseConfig & ReleaseAssetSelection;
 
 export async function redirectToLatestReleaseAsset({
   apiUrl,
   fallbackUrl,
   preferApk,
+  preferZip,
   apkAssetName,
 }: RedirectLatestReleaseOptions) {
   try {
     const downloadUrl = await resolveLatestInstallerDownloadUrl(apiUrl, {
       preferApk,
+      preferZip,
       apkAssetName,
     });
     return NextResponse.redirect(downloadUrl ?? fallbackUrl);
