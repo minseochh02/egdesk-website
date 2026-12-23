@@ -173,39 +173,23 @@ export default function PrivacyPolicy() {
 
                 <div>
                   <h3 className="text-lg font-semibold text-white mb-3">3.2 Google Permissions (OAuth Scopes)</h3>
-                  <p className="mb-3">EGDesk requests the following Google permissions to enable its features:</p>
+                  <p className="mb-3">EGDesk Google sign-in requests identity permissions only:</p>
                   
                   <div className="space-y-3">
                     <div className="bg-white/5 border border-white/20 rounded-lg p-3">
-                      <p className="text-white font-medium text-sm mb-2">📁 Drive & Storage</p>
+                      <p className="text-white font-medium text-sm mb-2">Sign-in</p>
                       <ul className="space-y-1 text-sm text-gray-400">
-                        <li>• <strong>drive.file</strong> — Access only files created by EGDesk</li>
-                        <li>• <strong>script.storage</strong> — Store MCP configuration data</li>
-                      </ul>
-                    </div>
-
-                    <div className="bg-white/5 border border-white/20 rounded-lg p-3">
-                      <p className="text-white font-medium text-sm mb-2">⚙️ Apps Script Management</p>
-                      <ul className="space-y-1 text-sm text-gray-400">
-                        <li>• <strong>script.projects</strong> — Create/update MCP server projects</li>
-                        <li>• <strong>script.deployments</strong> — Deploy MCP servers</li>
-                        <li>• <strong>script.webapp.deploy</strong> — Publish MCP as web apps</li>
-                        <li>• <strong>script.metrics</strong> — View performance metrics</li>
-                        <li>• <strong>script.external_request</strong> — Connect to external APIs</li>
-                        <li>• <strong>gmail.send</strong> — Send notification emails</li>
-                      </ul>
-                    </div>
-
-                    <div className="bg-white/5 border border-white/20 rounded-lg p-3">
-                      <p className="text-white font-medium text-sm mb-2">🔧 Advanced (Restricted)</p>
-                      <ul className="space-y-1 text-sm text-gray-400">
-                        <li>• <strong>drive.scripts</strong> — Modify Apps Script code (enables AI-assisted code editing)</li>
+                        <li>• <strong>openid</strong> — Confirm your Google identity</li>
+                        <li>• <strong>userinfo.email</strong> — Identify your account</li>
+                        <li>• <strong>userinfo.profile</strong> — Show your name and profile picture</li>
                       </ul>
                     </div>
                   </div>
 
                   <p className="text-sm text-gray-400 mt-3">
-                    These permissions enable AI to create, customize, and fix your MCP server code. You can revoke access anytime via 
+                    Drive, Sheets, Docs, Slides, Gmail, and Apps Script are not requested on EGDesk’s Google app.
+                    Those features use a Google Cloud OAuth client or service account that you connect yourself.
+                    You can revoke access anytime via
                     <a href="https://myaccount.google.com/permissions" target="_blank" rel="noopener noreferrer" className="text-blue-400 hover:text-blue-300 ml-1">Google Account Settings</a>.
                   </p>
                 </div>

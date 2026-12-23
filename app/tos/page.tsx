@@ -324,65 +324,33 @@ export default function TermsOfService() {
               </h2>
               <div className="text-gray-300 space-y-4 pl-11">
                 <p>
-                  EGDesk requests specific Google permissions to enable its features. Below is a complete list of permissions and their purposes:
+                  EGDesk Google sign-in requests identity permissions only. Below is the complete list:
                 </p>
 
                 <div className="space-y-4">
                   <div className="bg-green-500/10 border border-green-400/30 rounded-xl p-4">
-                    <h4 className="text-green-300 font-semibold mb-3">Basic Permissions</h4>
+                    <h4 className="text-green-300 font-semibold mb-3">Sign-in permissions</h4>
                     <ul className="space-y-2 text-sm">
+                      <li className="flex items-start gap-2">
+                        <span className="text-green-400">•</span>
+                        <span><strong className="text-white">OpenID</strong> — Confirm your Google identity</span>
+                      </li>
                       <li className="flex items-start gap-2">
                         <span className="text-green-400">•</span>
                         <span><strong className="text-white">Email Address</strong> — Identify your account for authentication</span>
                       </li>
                       <li className="flex items-start gap-2">
                         <span className="text-green-400">•</span>
-                        <span><strong className="text-white">Drive File Access</strong> — Access only files created by EGDesk (not your entire Drive)</span>
-                      </li>
-                      <li className="flex items-start gap-2">
-                        <span className="text-green-400">•</span>
-                        <span><strong className="text-white">Script Metrics</strong> — Monitor MCP server performance</span>
-                      </li>
-                      <li className="flex items-start gap-2">
-                        <span className="text-green-400">•</span>
-                        <span><strong className="text-white">Script Storage</strong> — Store MCP configuration and settings</span>
-                      </li>
-                    </ul>
-                  </div>
-
-                  <div className="bg-yellow-500/10 border border-yellow-400/30 rounded-xl p-4">
-                    <h4 className="text-yellow-300 font-semibold mb-3">Apps Script Permissions</h4>
-                    <p className="text-sm text-gray-400 mb-3">Required for creating and managing MCP servers:</p>
-                    <ul className="space-y-2 text-sm">
-                      <li className="flex items-start gap-2">
-                        <span className="text-yellow-400">•</span>
-                        <span><strong className="text-white">Create/Update Projects</strong> — AI creates and modifies MCP server code</span>
-                      </li>
-                      <li className="flex items-start gap-2">
-                        <span className="text-yellow-400">•</span>
-                        <span><strong className="text-white">Deployments</strong> — Deploy MCP servers as web applications</span>
-                      </li>
-                      <li className="flex items-start gap-2">
-                        <span className="text-yellow-400">•</span>
-                        <span><strong className="text-white">External Requests</strong> — Allow MCP servers to connect to external APIs</span>
-                      </li>
-                      <li className="flex items-start gap-2">
-                        <span className="text-yellow-400">•</span>
-                        <span><strong className="text-white">Send Email</strong> — Send notifications from your MCP servers</span>
-                      </li>
-                    </ul>
-                  </div>
-
-                  <div className="bg-red-500/10 border border-red-400/30 rounded-xl p-4">
-                    <h4 className="text-red-300 font-semibold mb-3">Advanced Permission</h4>
-                    <ul className="space-y-2 text-sm">
-                      <li className="flex items-start gap-2">
-                        <span className="text-red-400">•</span>
-                        <span><strong className="text-white">Modify Scripts</strong> — Allows AI to edit and fix your MCP server code based on your instructions. This is a core feature that enables AI-assisted code customization.</span>
+                        <span><strong className="text-white">Basic Profile</strong> — Show your name and profile picture</span>
                       </li>
                     </ul>
                   </div>
                 </div>
+
+                <p className="text-sm text-gray-400 mt-4">
+                  Drive, Sheets, Docs, Slides, Gmail, and Apps Script are not requested on EGDesk’s Google app.
+                  Those features use a Google Cloud OAuth client or service account that you connect yourself.
+                </p>
 
                 <p className="text-sm text-gray-400 mt-4">
                   <strong className="text-white">Note:</strong> You can revoke these permissions at any time through your 

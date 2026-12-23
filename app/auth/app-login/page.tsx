@@ -5,6 +5,7 @@ import { useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { useAuth } from '@/contexts/AuthContext';
 import { supabase } from '@/lib/supabase';
+import { GOOGLE_OAUTH_SCOPES_STRING } from '@/lib/google-scopes';
 import { launchEgdeskApp } from '@/lib/app-login';
 import MobileInstallQr from '@/app/components/MobileInstallQr';
 
@@ -56,9 +57,11 @@ function AppLoginContent() {
             provider: 'google',
             options: {
               redirectTo,
+              scopes: GOOGLE_OAUTH_SCOPES_STRING,
               queryParams: {
                 access_type: 'offline',
                 prompt: 'select_account',
+                include_granted_scopes: 'false',
               },
             },
           });

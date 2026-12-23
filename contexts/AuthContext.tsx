@@ -58,15 +58,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     return () => subscription.unsubscribe();
   }, []);
 
-  const signInWithGoogle = async (scopes?: string) => {
+  const signInWithGoogle = async (_scopes?: string) => {
     const { error } = await supabase.auth.signInWithOAuth({
       provider: 'google',
       options: {
         redirectTo: `${window.location.origin}/auth/callback`,
-        scopes: scopes || undefined,
+        scopes: GOOGLE_OAUTH_SCOPES_STRING,
         queryParams: {
           access_type: 'offline',
-          prompt: scopes ? 'consent' : 'select_account',
+          prompt: 'select_account',
+          include_granted_scopes: 'false',
         },
       },
     });

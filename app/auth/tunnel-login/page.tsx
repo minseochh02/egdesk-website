@@ -4,6 +4,7 @@ import { Suspense, useEffect, useState, useCallback } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { useAuth } from '@/contexts/AuthContext';
 import { supabase } from '@/lib/supabase';
+import { GOOGLE_OAUTH_SCOPES_STRING } from '@/lib/google-scopes';
 
 const TUNNEL_SERVER_URL = 'https://tunneling-service.onrender.com';
 
@@ -94,8 +95,10 @@ function TunnelLoginContent() {
         provider: 'google',
         options: {
           redirectTo: `${window.location.origin}/auth/callback?next=/auth/tunnel-login`,
+          scopes: GOOGLE_OAUTH_SCOPES_STRING,
           queryParams: {
             prompt: 'select_account',
+            include_granted_scopes: 'false',
           },
         },
       });
