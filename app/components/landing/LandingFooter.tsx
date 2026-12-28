@@ -32,6 +32,9 @@ export default function LandingFooter() {
               <Link href="/recorder">EGDesk Recorder</Link>
             </li>
             <li>
+              <Link href="/recorder/library">녹화 스크립트 라이브러리</Link>
+            </li>
+            <li>
               <Link href="/oneclick">원클릭로그인</Link>
             </li>
             <li>

@@ -1,0 +1,130 @@
+import type { Metadata } from 'next';
+import Link from 'next/link';
+import { notFound } from 'next/navigation';
+import { cache } from 'react';
+import LandingFooter from '@/app/components/landing/LandingFooter';
+import LandingHeader from '@/app/components/landing/LandingHeader';
+import '@/app/landing/landing.css';
+import { describeStep, isMoneySite, type LibraryBlank, type LibraryStep } from '@/lib/recorder-library/library-script';
+import { getScript } from '@/lib/recorder-library/store';
+import { effectLabels, finalStepLabel } from '../labels';
+import '../library.css';
+
+export const dynamic = 'force-dynamic';
+
+type Props = { params: Promise<{ slug: string }> };
+
+const loadScript = cache(getScript);
+
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const entry = await loadScript((await params).slug).catch(() => null);
+  if (!entry) return { title: '스크립트를 찾을 수 없습니다 | EGDesk', robots: { index: false } };
+  const url = `/recorder/library/${entry.slug}`;
+  return {
+    title: `${entry.title} | EGDesk 스크립트`,
+    description: entry.description,
+    alternates: { canonical: url },
+    openGraph: { title: entry.title, description: entry.description, url, siteName: 'EGDesk', locale: 'ko_KR' },
+  };
+}
+
+function StepList({ steps, blanks }: { steps: LibraryStep[]; blanks: LibraryBlank[] }) {
+  return (
+    <ol>
+      {steps.map((step, index) => (
+        <li key={index}>
+          {describeStep(step, blanks, 'ko')}
+          {step.confirm ? <span className="is-final"> (실행 전 확인: {finalStepLabel(step.confirm)})</span> : null}
+          {step.steps?.length ? <StepList steps={step.steps} blanks={blanks} /> : null}
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+export default async function RecorderScriptPage({ params }: Props) {
+  const entry = await loadScript((await params).slug);
+  if (!entry) notFound();
+  const { script } = entry;
+  const effects = effectLabels(entry.effects);
+  const date = new Date(entry.createdAt).toLocaleDateString('ko-KR', { timeZone: 'Asia/Seoul' });
+
+  return (
+    <div className="landing-page">
+      <LandingHeader activeNav="recorder" />
+      <section className="recorder-library recorder-library--script">
+        <Link href="/recorder/library" className="recorder-library__back">
+          ← 전체 스크립트
+        </Link>
+        <h1 className="section-title">{entry.title}</h1>
+        <p className="recorder-library__source">
+          {entry.official ? <strong>EGDesk 공식</strong> : entry.authorName} · 버전 {entry.version} · {date}
+        </p>
+        <p className="recorder-library__lead">{entry.description}</p>
+
+        {entry.official ? null : (
+          <p className="recorder-library__warning">
+            EGDesk가 확인하지 않은 스크립트입니다. 로그인된 내 계정으로 실행되므로, 아래 사이트와 단계를 보고 믿을 수 있을
+            때만 추가하세요.
+            {entry.sites.some(isMoneySite) ? ' 금융·세금·결제 사이트를 사용합니다. 특히 주의하세요.' : ''}
+          </p>
+        )}
+
+        <div className="recorder-library__block">
+          <h2>EGDesk에 추가하기</h2>
+          <ol>
+            <li>EGDesk에서 Browser Recorder를 엽니다.</li>
+            <li>Public library를 누르고 “{entry.title}”을(를) 찾습니다.</li>
+            <li>Add를 누르고 필요한 내용을 입력합니다.</li>
+          </ol>
+        </div>
+
+        <div className="recorder-library__block">
+          <h2>사용하는 사이트</h2>
+          <ul>
+            {entry.sites.map((site) => (
+              <li key={site}>{site}</li>
+            ))}
+          </ul>
+          <p>다른 사이트로 이동하면 EGDesk가 실행을 멈춥니다.</p>
+        </div>
+
+        <div className="recorder-library__block">
+          <h2>하는 일</h2>
+          {effects.length > 0 ? (
+            <ul>
+              {effects.map((effect) => (
+                <li key={effect.text} className={effect.final ? 'is-final' : undefined}>
+                  {effect.text}
+                  {effect.final ? ' (실행 전에 확인을 받습니다)' : ''}
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p>화면을 열고 이동합니다. 게시, 전송, 삭제, 결제 단계는 찾지 못했습니다.</p>
+          )}
+        </div>
+
+        {script.blanks.length > 0 ? (
+          <div className="recorder-library__block">
+            <h2>내가 입력할 내용</h2>
+            <ul>
+              {script.blanks.map((blank) => (
+                <li key={blank.id}>
+                  {blank.label}
+                  {blank.kind === 'password' ? ' (내 PC에만 저장)' : blank.kind === 'file' ? ' (실행할 때 파일 선택)' : ''}
+                </li>
+              ))}
+            </ul>
+          </div>
+        ) : null}
+
+        <div className="recorder-library__block">
+          <h2>단계</h2>
+          <StepList steps={script.steps} blanks={script.blanks} />
+        </div>
+      </section>
+      <LandingFooter />
+    </div>
+  );
+}

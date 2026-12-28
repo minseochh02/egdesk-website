@@ -11,6 +11,10 @@ NEXT_PUBLIC_SUPABASE_ANON_KEY=your-supabase-anon-key
 NEXT_PUBLIC_TUNNEL_SERVICE_URL=https://tunneling-service.onrender.com
 NEXT_PUBLIC_MCP_SERVER_KEY=your-mcp-server-key
 
+# Public Browser Recorder library (server only, never NEXT_PUBLIC_)
+SUPABASE_SERVICE_ROLE_KEY=your-supabase-service-role-key
+RECORDER_LIBRARY_OFFICIAL_ACCOUNTS=team@your-company.com
+
 # Gemini AI (for AI Assistant)
 GEMINI_API_KEY=your-gemini-api-key
 ```
@@ -23,6 +27,16 @@ GEMINI_API_KEY=your-gemini-api-key
 4. Copy the **anon/public** key → use as `NEXT_PUBLIC_SUPABASE_ANON_KEY`
 
 These variables are required for **`/consent/[token]`** (marketing SMS opt-in/out), which calls the **`sms-consent-record`** edge function — not the public `record_sms_consent` RPC.
+
+## Public Browser Recorder library
+
+`/recorder/library` and `/api/recorder-library` need the `recorder_library_scripts` table
+(`egdesk-scratch/supabase/migrations/20261228120000_recorder_library.sql`).
+
+1. `SUPABASE_SERVICE_ROLE_KEY` - used only on the server, to store scripts after they are checked
+2. `RECORDER_LIBRARY_OFFICIAL_ACCOUNTS` - emails of EGDesk's own accounts, separated by commas. Their scripts get the "official" mark, and they can switch off any script
+
+`lib/recorder-library/library-script.ts` is the same file as in the desktop app (`apps/egdesk/src/shared/recorder-library`). Change both together.
 
 ## MCP Server Configuration
 

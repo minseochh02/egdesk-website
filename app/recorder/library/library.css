@@ -1,0 +1,141 @@
+.landing-page .recorder-library .section-title-wrap {
+    margin-bottom: 2.5rem;
+}
+
+.landing-page .recorder-library__search {
+    max-width: 520px;
+    margin: 0 auto 2rem;
+    display: block;
+}
+
+.landing-page .recorder-library__grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
+    gap: 1.25rem;
+    list-style: none;
+}
+
+.landing-page .recorder-library__card {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    padding: 1.5rem;
+    color: inherit;
+    text-decoration: none;
+}
+
+.landing-page .recorder-library__card:focus-visible {
+    outline: 2px solid var(--accent-blue);
+    outline-offset: 3px;
+}
+
+.landing-page .recorder-library__source {
+    font-size: 0.8rem;
+    color: var(--text-secondary);
+    margin-bottom: 0.6rem;
+}
+
+.landing-page .recorder-library__source strong {
+    color: var(--accent-blue);
+    font-weight: 700;
+}
+
+.landing-page .recorder-library__card h2 {
+    font-size: 1.1rem;
+    line-height: 1.4;
+    margin-bottom: 0.5rem;
+    overflow-wrap: anywhere;
+}
+
+.landing-page .recorder-library__card p {
+    font-size: 0.9rem;
+    color: var(--text-secondary);
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    overflow-wrap: anywhere;
+}
+
+.landing-page .recorder-library__facts {
+    margin-top: auto;
+    padding-top: 1rem;
+    font-size: 0.82rem;
+    color: #b8c5e0;
+    overflow-wrap: anywhere;
+}
+
+.landing-page .recorder-library__facts .is-final {
+    color: #fbbf24;
+}
+
+.landing-page .recorder-library__empty {
+    text-align: center;
+    color: var(--text-secondary);
+    padding: 3rem 0;
+}
+
+.landing-page .recorder-library--script {
+    max-width: 860px;
+}
+
+.landing-page .recorder-library__back {
+    color: var(--text-secondary);
+    font-size: 0.9rem;
+    display: inline-block;
+    margin-bottom: 1.5rem;
+}
+
+.landing-page .recorder-library--script .section-title {
+    font-size: clamp(1.6rem, 4vw, 2.2rem);
+    overflow-wrap: anywhere;
+}
+
+.landing-page .recorder-library__lead {
+    color: #cbd5e1;
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+    margin-bottom: 2rem;
+}
+
+.landing-page .recorder-library__block {
+    border-top: 1px solid var(--card-border);
+    padding: 1.5rem 0;
+}
+
+.landing-page .recorder-library__block h2 {
+    font-size: 1.1rem;
+    margin-bottom: 0.75rem;
+}
+
+.landing-page .recorder-library__block p,
+.landing-page .recorder-library__block li {
+    color: var(--text-secondary);
+    font-size: 0.95rem;
+    overflow-wrap: anywhere;
+}
+
+.landing-page .recorder-library__block ul,
+.landing-page .recorder-library__block ol {
+    padding-left: 1.4rem;
+    display: grid;
+    gap: 0.35rem;
+}
+
+.landing-page .recorder-library__block ol ol {
+    margin-top: 0.35rem;
+}
+
+.landing-page .recorder-library__block .is-final {
+    color: #fbbf24;
+}
+
+.landing-page .recorder-library__warning {
+    border: 1px solid rgba(251, 191, 36, 0.35);
+    background: rgba(251, 191, 36, 0.08);
+    color: #fde68a;
+    border-radius: 12px;
+    padding: 1rem 1.2rem;
+    font-size: 0.95rem;
+    margin-bottom: 1rem;
+}

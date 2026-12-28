@@ -17,6 +17,10 @@ export default function sitemap(): MetadataRoute.Sitemap {
       priority: 0.85,
     },
     {
+      url: `${base}/recorder/library`,
+      priority: 0.8,
+    },
+    {
       url: `${base}/oneclick`,
       priority: 0.85,
     },
