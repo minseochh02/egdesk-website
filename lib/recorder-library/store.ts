@@ -1,12 +1,16 @@
-/** Reads and writes the public Browser Recorder library. Server only. */
+/** Reads and writes the public library of Browser Recorder and Desktop Recorder scripts. Server only. */
 import { createHash, randomBytes } from 'node:crypto';
 import { createClient, type User } from '@supabase/supabase-js';
 import {
+  DESKTOP_SCRIPT_FORMAT,
   LIBRARY_SCRIPT_FORMAT,
+  effectsKind,
   libraryEffects,
   parseLibraryBody,
+  scriptKind,
   validateLibraryScript,
   type LibraryEffects,
+  type LibraryKind,
   type LibraryScript,
 } from './library-script';
 
@@ -82,7 +86,7 @@ function toSummary(row: Record<string, unknown>): LibrarySummary {
 }
 
 /** Newest published version of every script, official ones first. */
-export async function listScripts(): Promise<LibrarySummary[]> {
+export async function listScripts(kind: LibraryKind | 'all' = 'all'): Promise<LibrarySummary[]> {
   const db = publicDb();
   const newest = new Map<string, LibrarySummary>();
   for (let from = 0; ; from += PAGE_SIZE) {
@@ -100,9 +104,9 @@ export async function listScripts(): Promise<LibrarySummary[]> {
     }
     if (data.length < PAGE_SIZE) break;
   }
-  return [...newest.values()].sort(
-    (a, b) => Number(b.official) - Number(a.official) || b.createdAt.localeCompare(a.createdAt),
-  );
+  return [...newest.values()]
+    .filter((entry) => kind === 'all' || effectsKind(entry.effects) === kind)
+    .sort((a, b) => Number(b.official) - Number(a.official) || b.createdAt.localeCompare(a.createdAt));
 }
 
 export async function getScript(slug: string): Promise<LibraryEntry | null> {
@@ -178,7 +182,7 @@ function newSlug(title: string): string {
 async function versionsOf(slug: string) {
   const { data, error } = await serverDb()
     .from(TABLE)
-    .select('version, status, uploaded_by, official')
+    .select('version, status, uploaded_by, official, effects')
     .eq('slug', slug)
     .order('version', { ascending: false });
   if (error) fail('versions', error);
@@ -201,18 +205,23 @@ export async function publishScript(
     throw new LibraryError(400, 'That name is kept for EGDesk. Choose another one.');
   }
 
+  const { format: sentFormat, title: sentTitle } = input.script as { format?: unknown; title?: unknown };
+  const format = sentFormat === DESKTOP_SCRIPT_FORMAT ? DESKTOP_SCRIPT_FORMAT : LIBRARY_SCRIPT_FORMAT;
   let slug = typeof input.slug === 'string' ? input.slug.trim() : '';
   let version = 1;
   if (slug) {
     const versions = await versionsOf(slug);
     const mine = versions[0] && (versions[0].uploaded_by === user.id || (official && versions[0].official));
     if (!mine) throw new LibraryError(403, 'Only the person who added this script can update it.');
+    if (effectsKind(versions[0].effects as LibraryEffects) !== scriptKind({ format })) {
+      throw new LibraryError(400, 'A browser script and a desktop script cannot replace each other. Share it as a new script.');
+    }
     version = versions[0].version + 1;
   } else {
-    slug = newSlug(String((input.script as { title?: unknown }).title ?? ''));
+    slug = newSlug(String(sentTitle ?? ''));
   }
 
-  const script = { ...input.script, format: LIBRARY_SCRIPT_FORMAT, slug, version } as LibraryScript;
+  const script = { ...input.script, format, slug, version } as LibraryScript;
   const errors = validateLibraryScript(script);
   if (errors.length > 0) throw new LibraryError(400, 'The script cannot be shared yet.', errors);
   const body = JSON.stringify(script);

@@ -4,7 +4,7 @@
 
 .landing-page .recorder-library__search {
     max-width: 520px;
-    margin: 0 auto 2rem;
+    margin: 0 auto 1rem;
     display: block;
 }
 
@@ -138,4 +138,42 @@
     padding: 1rem 1.2rem;
     font-size: 0.95rem;
     margin-bottom: 1rem;
+}
+
+.landing-page .recorder-library__kinds {
+    display: flex;
+    justify-content: center;
+    gap: 0.5rem;
+    margin-bottom: 2rem;
+}
+
+.landing-page .recorder-library__kinds button {
+    padding: 0.45rem 1.1rem;
+    color: var(--text-secondary);
+    font: inherit;
+    font-size: 0.9rem;
+    background: transparent;
+    border: 1px solid var(--card-border);
+    border-radius: 999px;
+    cursor: pointer;
+}
+
+.landing-page .recorder-library__kinds button[aria-pressed='true'] {
+    color: #fff;
+    background: rgba(59, 130, 246, 0.2);
+    border-color: var(--accent-blue);
+}
+
+.landing-page .recorder-library__kinds button:focus-visible {
+    outline: 2px solid var(--accent-blue);
+    outline-offset: 3px;
+}
+
+.landing-page .recorder-library__kind {
+    display: inline-block;
+    margin-left: 0.5rem;
+    padding: 0.1rem 0.6rem;
+    border: 1px solid var(--card-border);
+    border-radius: 999px;
+    white-space: nowrap;
 }

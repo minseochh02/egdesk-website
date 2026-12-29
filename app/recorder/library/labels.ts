@@ -1,4 +1,9 @@
-import type { FinalStepKind, LibraryEffects } from '@/lib/recorder-library/library-script';
+import {
+  effectsKind,
+  type FinalStepKind,
+  type LibraryEffects,
+  type LibraryKind,
+} from '@/lib/recorder-library/library-script';
 
 const FINAL_LABELS: Record<FinalStepKind, string> = {
   publish: '게시·등록',
@@ -6,6 +11,14 @@ const FINAL_LABELS: Record<FinalStepKind, string> = {
   delete: '삭제',
   pay: '결제·이체',
 };
+
+export const KIND_LABELS: Record<LibraryKind, string> = { browser: '브라우저', desktop: '데스크톱' };
+
+/** Desktop scripts only run on one of the two systems. */
+export function kindLabel(effects: LibraryEffects): string {
+  const kind = KIND_LABELS[effectsKind(effects)];
+  return effects.desktop ? `${kind} · ${effects.desktop.platform === 'mac' ? 'Mac' : 'Windows'}` : kind;
+}
 
 export function finalStepLabel(kind: FinalStepKind): string {
   return FINAL_LABELS[kind];

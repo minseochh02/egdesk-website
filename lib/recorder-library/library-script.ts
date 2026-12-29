@@ -1,50 +1,68 @@
 /**
- * Format of a script in the public Browser Recorder library: steps only, never code.
+ * Format of a script in the public recorder library: steps only, never code. Browser scripts list
+ * the sites they work on, desktop scripts list the apps.
  *
  * Everything not listed here is refused, so a new recorder field stays out of the library until
  * someone decides that it is safe to share.
  *
  * SAME FILE in egdesk-website/lib/recorder-library and egdesk/src/shared/recorder-library.
  */
+import {
+  allowedDesktopFields,
+  appRefusal,
+  describeDesktopStep,
+  desktopStepTexts,
+  detectDesktopFinal,
+  isListedApp,
+  isPositionOnly,
+  isSafeAppName,
+  normalizeAppName,
+  validateDesktopStep,
+  type DesktopPlatform,
+} from './desktop-steps';
+import {
+  FINAL_PATTERNS,
+  FINAL_STEP_KINDS,
+  NAMED_KEYS,
+  bool,
+  count,
+  finalStepKindForText,
+  hasOwn,
+  listOf,
+  oneOf,
+  shape,
+  text,
+  type FieldCheck,
+  type FinalStepKind,
+  type LibraryBlank,
+  type LibraryStep,
+} from './script-parts';
+
+export { FINAL_STEP_KINDS, finalStepKindForText } from './script-parts';
+export type { FinalStepKind, LibraryBlank, LibraryBlankKind, LibraryStep } from './script-parts';
+export { isMoneyApp, isTypingStep, type DesktopPlatform } from './desktop-steps';
 
 export const LIBRARY_SCRIPT_FORMAT = 'egdesk.recorder-script/1';
+/** Another name, so that an EGDesk that only knows browser scripts says that it needs an update. */
+export const DESKTOP_SCRIPT_FORMAT = 'egdesk.desktop-script/1';
 export const LIBRARY_BODY_MAX_BYTES = 256 * 1024;
 export const LIBRARY_MAX_STEPS = 500;
 export const LIBRARY_TITLE_MAX = 80;
 export const LIBRARY_DESCRIPTION_MAX = 600;
 const MAX_LOOP_DEPTH = 2;
-const MAX_TEXT = 2000;
-
-export type FinalStepKind = 'publish' | 'send' | 'delete' | 'pay';
-export const FINAL_STEP_KINDS: FinalStepKind[] = ['publish', 'send', 'delete', 'pay'];
-
-export type LibraryBlankKind = 'text' | 'password' | 'file';
-
-/** Something the person who adds the script fills in. */
-export interface LibraryBlank {
-  id: string;
-  label: string;
-  kind: LibraryBlankKind;
-}
-
-export interface LibraryStep {
-  type: string;
-  /** Id of the blank that supplies the typed text or the file. */
-  blank?: string;
-  /** EGDesk asks the user before it runs this step. */
-  confirm?: FinalStepKind;
-  steps?: LibraryStep[];
-  [key: string]: unknown;
-}
 
 export interface LibraryScript {
-  format: typeof LIBRARY_SCRIPT_FORMAT;
+  format: typeof LIBRARY_SCRIPT_FORMAT | typeof DESKTOP_SCRIPT_FORMAT;
   slug: string;
   version: number;
   title: string;
   description: string;
-  /** Hosts the script may act on. A host also covers its subdomains. */
+  /** Hosts a browser script may act on. A host also covers its subdomains. Empty for the desktop. */
   sites: string[];
+  /** Apps a desktop script may act on, by the name that the computer shows. */
+  apps?: string[];
+  /** Where a desktop script was recorded. It does not run on the other one. */
+  platform?: DesktopPlatform;
   blanks: LibraryBlank[];
   steps: LibraryStep[];
 }
@@ -53,53 +71,30 @@ export interface LibraryEffects {
   uploads: boolean;
   downloads: boolean;
   finalSteps: FinalStepKind[];
+  /** Only on desktop scripts. */
+  desktop?: {
+    apps: string[];
+    platform: DesktopPlatform;
+    /** Some clicks carry no button name, so EGDesk may not see that one is final. */
+    unnamedClicks: boolean;
+  };
 }
 
-/* ---------------------------------------------------------------- fields */
+export type LibraryKind = 'browser' | 'desktop';
 
-type FieldCheck = (value: unknown) => boolean;
+export function scriptKind(script: Pick<LibraryScript, 'format'>): LibraryKind {
+  return script.format === DESKTOP_SCRIPT_FORMAT ? 'desktop' : 'browser';
+}
 
-const text: FieldCheck = (v) => typeof v === 'string' && v.length <= MAX_TEXT;
-const bool: FieldCheck = (v) => typeof v === 'boolean';
-const count =
-  (max: number): FieldCheck =>
-  (v) =>
-    typeof v === 'number' && Number.isFinite(v) && v >= 0 && v <= max;
-const oneOf =
-  (...allowed: string[]): FieldCheck =>
-  (v) =>
-    typeof v === 'string' && allowed.includes(v);
-const shape =
-  (fields: Record<string, FieldCheck>, required: string[] = []): FieldCheck =>
-  (v) => {
-    if (!v || typeof v !== 'object' || Array.isArray(v)) return false;
-    const record = v as Record<string, unknown>;
-    return (
-      required.every((key) => record[key] !== undefined) &&
-      Object.entries(record).every(([key, value]) => Boolean(fields[key]?.(value)))
-    );
-  };
-const listOf =
-  (check: FieldCheck, max: number): FieldCheck =>
-  (v) =>
-    Array.isArray(v) && v.length <= max && v.every(check);
+/** The kind of a list entry, which carries no steps. */
+export function effectsKind(effects: LibraryEffects): LibraryKind {
+  return effects.desktop ? 'desktop' : 'browser';
+}
 
-const NAMED_KEYS = [
-  'Enter',
-  'Tab',
-  'Escape',
-  'Backspace',
-  'Delete',
-  'Space',
-  'ArrowUp',
-  'ArrowDown',
-  'ArrowLeft',
-  'ArrowRight',
-  'Home',
-  'End',
-  'PageUp',
-  'PageDown',
-];
+/** The apps or sites that a script may act on. */
+export function scriptPlaces(script: Pick<LibraryScript, 'sites' | 'apps'>): string[] {
+  return script.apps ?? script.sites;
+}
 
 const datePart = shape(
   {
@@ -193,7 +188,7 @@ export const LIBRARY_STEP_TYPES = Object.keys(STEP_FIELDS);
 
 /** Fields a step of this type may carry in the library, or null when the type is not allowed. */
 export function allowedStepFields(type: string): string[] | null {
-  const fields = Object.prototype.hasOwnProperty.call(STEP_FIELDS, type) ? STEP_FIELDS[type] : null;
+  const fields = hasOwn(STEP_FIELDS, type) ? STEP_FIELDS[type] : null;
   return fields ? [...Object.keys(COMMON), ...Object.keys(fields)] : null;
 }
 
@@ -248,22 +243,6 @@ export function isMoneySite(host: string): boolean {
 
 /* ----------------------------------------------------------- final steps */
 
-const NOT_FINAL = /내역|조회|목록|현황|취소|history|cancel/i;
-const FINAL_PATTERNS: Array<[FinalStepKind, RegExp]> = [
-  ['pay', /결제|송금|이체|구매하기|주문하기|구독하기|\b(pay|pay now|checkout|purchase|buy|place order|transfer|subscribe)\b/i],
-  ['delete', /삭제|탈퇴|해지|비우기|\b(delete|remove|erase|empty trash|deactivate)\b/i],
-  ['send', /보내기|전송|발송|답장|제출|신청|지원하기|\b(send|reply|submit|apply)\b/i],
-  ['publish', /게시(?!판|물|글)|발행|공유|등록(?!일|번호|된)|올리기|업로드|\b(publish|share|tweet|upload)\b|^\s*post\s*$/i],
-];
-
-/** What a button with this text would do, when that is hard to undo. */
-export function finalStepKindForText(raw: unknown): FinalStepKind | null {
-  const label = String(raw ?? '').replace(/\s+/g, ' ').trim();
-  // Longer text is content, such as an email subject, not a button.
-  if (!label || label.length > 60 || NOT_FINAL.test(label)) return null;
-  return FINAL_PATTERNS.find(([, pattern]) => pattern.test(label))?.[0] ?? null;
-}
-
 function textsInSelector(selector: unknown): string[] {
   const found: string[] = [];
   const pattern =
@@ -278,6 +257,7 @@ export const ANY_ROW = '/.+/';
 /** Visible words a step carries, including words inside its selectors. */
 export function stepTexts(step: LibraryStep): string[] {
   const texts = [
+    ...desktopStepTexts(step),
     step.innerText,
     step.ariaLabel,
     ...textsInSelector(step.selector),
@@ -292,6 +272,7 @@ export function stepTexts(step: LibraryStep): string[] {
 const CAN_BE_FINAL = new Set(['click', 'clickUntilGone', 'forEachRow']);
 
 export function detectFinalStep(step: LibraryStep): FinalStepKind | null {
+  if (allowedDesktopFields(step.type)) return detectDesktopFinal(step);
   if (!CAN_BE_FINAL.has(step.type)) return null;
   // A payment must win over a milder word on the same button.
   const kinds = stepTexts(step).map(finalStepKindForText);
@@ -325,7 +306,7 @@ function validateStep(
     return 1;
   }
   const record = step as LibraryStep;
-  const fields = Object.prototype.hasOwnProperty.call(STEP_FIELDS, String(record.type))
+  const fields = hasOwn(STEP_FIELDS, String(record.type))
     ? STEP_FIELDS[record.type]
     : null;
   if (!fields) {
@@ -333,9 +314,9 @@ function validateStep(
     return 1;
   }
   for (const [key, value] of Object.entries(record)) {
-    const check = Object.prototype.hasOwnProperty.call(fields, key)
+    const check = hasOwn(fields, key)
       ? fields[key]
-      : Object.prototype.hasOwnProperty.call(COMMON, key)
+      : hasOwn(COMMON, key)
         ? COMMON[key]
         : null;
     if (!check) errors.push(`${where}: "${key.slice(0, 40)}" is not allowed.`);
@@ -385,16 +366,48 @@ function validateStep(
   return total;
 }
 
+function siteErrors(sites: unknown[]): string[] {
+  const errors: string[] = [];
+  if (sites.length === 0 || sites.length > 20) errors.push('A script must use 1 to 20 sites.');
+  for (const site of sites) {
+    if (typeof site !== 'string' || normalizeHost(site) !== site || !isPublicHost(site)) {
+      errors.push(`"${String(site).slice(0, 80)}" is not a public site.`);
+    } else if (SHARED_SUFFIX.test(site)) {
+      errors.push(`"${site}" covers many unrelated sites. List the exact site.`);
+    }
+  }
+  return errors;
+}
+
+function appErrors({ apps, platform, sites }: LibraryScript): string[] {
+  const errors: string[] = [];
+  if (sites.length > 0) errors.push('A desktop script lists apps, not sites.');
+  if (platform !== 'windows' && platform !== 'mac') errors.push('The script does not say if it is for Windows or Mac.');
+  if (!Array.isArray(apps) || apps.length === 0 || apps.length > 10) return [...errors, 'A script must use 1 to 10 apps.'];
+  for (const app of apps) {
+    if (!isSafeAppName(app)) errors.push(`"${String(app).slice(0, 80)}" is not an app name that can be shared.`);
+    else if (appRefusal(app) === 'browser') {
+      errors.push(`"${app}" is a web browser. Record those steps with Browser Recorder.`);
+    } else if (appRefusal(app)) {
+      errors.push(`"${app}" can change the computer or start any program, so scripts that use it cannot be shared.`);
+    }
+  }
+  if (new Set(apps.map((app) => normalizeAppName(String(app)))).size !== apps.length) errors.push('An app is listed twice.');
+  return errors;
+}
+
 /** Problems with a script, in plain words. Empty when the script may be in the library. */
 export function validateLibraryScript(input: unknown): string[] {
   if (!input || typeof input !== 'object' || Array.isArray(input)) return ['This is not a library script.'];
   const script = input as LibraryScript;
   const errors: string[] = [];
+  const desktop = script.format === DESKTOP_SCRIPT_FORMAT;
   const known = ['format', 'slug', 'version', 'title', 'description', 'sites', 'blanks', 'steps'];
+  if (desktop) known.push('apps', 'platform');
   for (const key of Object.keys(script)) {
     if (!known.includes(key)) errors.push(`"${key.slice(0, 40)}" is not allowed.`);
   }
-  if (script.format !== LIBRARY_SCRIPT_FORMAT) errors.push('This script format is not supported.');
+  if (!desktop && script.format !== LIBRARY_SCRIPT_FORMAT) errors.push('This script format is not supported.');
   if (typeof script.slug !== 'string' || !SLUG.test(script.slug)) errors.push('The script address is not valid.');
   if (!Number.isInteger(script.version) || script.version < 1 || script.version > 100_000) {
     errors.push('The version number is not valid.');
@@ -413,14 +426,7 @@ export function validateLibraryScript(input: unknown): string[] {
   if (!Array.isArray(script.sites) || !Array.isArray(script.blanks) || !Array.isArray(script.steps)) {
     return [...errors, 'The script has no sites, blanks or steps.'];
   }
-  if (script.sites.length === 0 || script.sites.length > 20) errors.push('A script must use 1 to 20 sites.');
-  for (const site of script.sites) {
-    if (typeof site !== 'string' || normalizeHost(site) !== site || !isPublicHost(site)) {
-      errors.push(`"${String(site).slice(0, 80)}" is not a public site.`);
-    } else if (SHARED_SUFFIX.test(site)) {
-      errors.push(`"${site}" covers many unrelated sites. List the exact site.`);
-    }
-  }
+  errors.push(...(desktop ? appErrors(script) : siteErrors(script.sites)));
 
   const ids = new Set<string>();
   if (script.blanks.length > 50) errors.push('The script has too many blanks.');
@@ -442,12 +448,17 @@ export function validateLibraryScript(input: unknown): string[] {
 
   if (script.steps.length === 0) errors.push('The script has no steps.');
   let total = 0;
+  const { apps, platform = 'windows', blanks } = script;
   script.steps.forEach((step, i) => {
-    total += validateStep(step, `Step ${i + 1}`, 0, script, errors);
+    const where = `Step ${i + 1}`;
+    if (!desktop) total += validateStep(step, where, 0, script, errors);
+    else if (!step || typeof step !== 'object' || Array.isArray(step)) errors.push(`${where} is not a step.`);
+    else total += validateDesktopStep(step, where, { apps: Array.isArray(apps) ? apps : [], platform, blanks }, errors);
   });
   if (total > LIBRARY_MAX_STEPS) errors.push(`The script has more than ${LIBRARY_MAX_STEPS} steps.`);
   const first = script.steps.find((step) => step?.disabled !== true);
-  if (first && first.type !== 'navigate') errors.push('The first step must open a site.');
+  if (first && !desktop && first.type !== 'navigate') errors.push('The first step must open a site.');
+  if (first && desktop && first.type !== 'catalogLaunch') errors.push('The first step must open an app.');
 
   const raw = JSON.stringify(script);
   if (UNSAFE_TEXT.test(raw)) errors.push('The script contains text that is not allowed.');
@@ -470,17 +481,24 @@ export function parseLibraryBody(
   }
 }
 
-export function libraryEffects(script: Pick<LibraryScript, 'steps'>): LibraryEffects {
+export function libraryEffects(script: Pick<LibraryScript, 'steps' | 'apps' | 'platform'>): LibraryEffects {
   const finals = new Set<FinalStepKind>();
   let uploads = false;
   let downloads = false;
+  let unnamedClicks = false;
   walkSteps(script.steps, (step) => {
     if (step.disabled === true) return;
     if (step.confirm) finals.add(step.confirm);
     if (step.type === 'fileUpload') uploads = true;
-    if (step.type === 'download' || step.type === 'savePageHtml') downloads = true;
+    if (['download', 'savePageHtml', 'fileDownload', 'saveDialog'].includes(step.type)) downloads = true;
+    if (isPositionOnly(step)) unnamedClicks = true;
   });
-  return { uploads, downloads, finalSteps: FINAL_STEP_KINDS.filter((kind) => finals.has(kind)) };
+  return {
+    uploads,
+    downloads,
+    finalSteps: FINAL_STEP_KINDS.filter((kind) => finals.has(kind)),
+    ...(script.apps && script.platform ? { desktop: { apps: script.apps, platform: script.platform, unnamedClicks } } : {}),
+  };
 }
 
 /** True when `next` can do something that `previous` could not, so the user must agree again. */
@@ -489,6 +507,8 @@ export function needsNewConsent(previous: LibraryScript, next: LibraryScript): b
   const after = libraryEffects(next);
   return (
     next.sites.some((site) => !isAllowedHost(site, previous.sites)) ||
+    (next.apps ?? []).some((app) => !isListedApp(app, previous.apps ?? [])) ||
+    (after.desktop?.unnamedClicks === true && before.desktop?.unnamedClicks !== true) ||
     (after.uploads && !before.uploads) ||
     after.finalSteps.some((kind) => !before.finalSteps.includes(kind))
   );
@@ -519,10 +539,11 @@ const WORDS: Record<string, [ko: string, en: string]> = {
 };
 
 export function describeStep(step: LibraryStep, blanks: LibraryBlank[], lang: Lang): string {
+  if (!hasOwn(STEP_FIELDS, step.type)) return describeDesktopStep(step, blanks, lang);
   const w = (key: string) => WORDS[key][lang === 'ko' ? 0 : 1];
   const quote = (value: unknown) => `“${String(value).replace(/\s+/g, ' ').trim().slice(0, 60)}”`;
   const target = step.innerText || step.ariaLabel || stepTexts(step)[0];
-  const name = target ? quote(target) : step.coordinates ? w('position') : w('item');
+  const name = target ? quote(target) : step.coordinates || step.x !== undefined ? w('position') : w('item');
   const blank = blanks.find((b) => b.id === step.blank);
   const phrase = (verb: string, object: string) => (lang === 'ko' ? `${object} ${verb}` : `${verb} ${object}`);
   switch (step.type) {

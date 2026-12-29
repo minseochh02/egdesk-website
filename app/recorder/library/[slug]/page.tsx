@@ -5,9 +5,15 @@ import { cache } from 'react';
 import LandingFooter from '@/app/components/landing/LandingFooter';
 import LandingHeader from '@/app/components/landing/LandingHeader';
 import '@/app/landing/landing.css';
-import { describeStep, isMoneySite, type LibraryBlank, type LibraryStep } from '@/lib/recorder-library/library-script';
+import {
+  describeStep,
+  isMoneyApp,
+  isMoneySite,
+  type LibraryBlank,
+  type LibraryStep,
+} from '@/lib/recorder-library/library-script';
 import { getScript } from '@/lib/recorder-library/store';
-import { effectLabels, finalStepLabel } from '../labels';
+import { effectLabels, finalStepLabel, kindLabel } from '../labels';
 import '../library.css';
 
 export const dynamic = 'force-dynamic';
@@ -47,6 +53,7 @@ export default async function RecorderScriptPage({ params }: Props) {
   if (!entry) notFound();
   const { script } = entry;
   const effects = effectLabels(entry.effects);
+  const { desktop } = entry.effects;
   const date = new Date(entry.createdAt).toLocaleDateString('ko-KR', { timeZone: 'Asia/Seoul' });
 
   return (
@@ -59,34 +66,44 @@ export default async function RecorderScriptPage({ params }: Props) {
         <h1 className="section-title">{entry.title}</h1>
         <p className="recorder-library__source">
           {entry.official ? <strong>EGDesk 공식</strong> : entry.authorName} · 버전 {entry.version} · {date}
+          <span className="recorder-library__kind">{kindLabel(entry.effects)}</span>
         </p>
         <p className="recorder-library__lead">{entry.description}</p>
 
         {entry.official ? null : (
           <p className="recorder-library__warning">
-            EGDesk가 확인하지 않은 스크립트입니다. 로그인된 내 계정으로 실행되므로, 아래 사이트와 단계를 보고 믿을 수 있을
-            때만 추가하세요.
+            EGDesk가 확인하지 않은 스크립트입니다. 로그인된 내 계정으로 실행되므로, 아래 {desktop ? '프로그램과' : '사이트와'}
+            단계를 보고 믿을 수 있을 때만 추가하세요.
             {entry.sites.some(isMoneySite) ? ' 금융·세금·결제 사이트를 사용합니다. 특히 주의하세요.' : ''}
+            {desktop?.apps.some(isMoneyApp) ? ' 금융·세금·결제·회계 프로그램을 사용합니다. 특히 주의하세요.' : ''}
           </p>
         )}
 
         <div className="recorder-library__block">
           <h2>EGDesk에 추가하기</h2>
           <ol>
-            <li>EGDesk에서 Browser Recorder를 엽니다.</li>
+            <li>
+              {desktop
+                ? `${desktop.platform === 'mac' ? 'Mac' : 'Windows PC'}의 EGDesk에서 Desktop Recorder를 엽니다.`
+                : 'EGDesk에서 Browser Recorder를 엽니다.'}
+            </li>
             <li>Public library를 누르고 “{entry.title}”을(를) 찾습니다.</li>
             <li>Add를 누르고 필요한 내용을 입력합니다.</li>
           </ol>
         </div>
 
         <div className="recorder-library__block">
-          <h2>사용하는 사이트</h2>
+          <h2>{desktop ? '사용하는 프로그램' : '사용하는 사이트'}</h2>
           <ul>
-            {entry.sites.map((site) => (
-              <li key={site}>{site}</li>
+            {(desktop?.apps ?? entry.sites).map((place) => (
+              <li key={place}>{place}</li>
             ))}
           </ul>
-          <p>다른 사이트로 이동하면 EGDesk가 실행을 멈춥니다.</p>
+          <p>
+            {desktop
+              ? `다른 프로그램이 앞에 나오면 EGDesk가 실행을 멈춥니다. ${desktop.platform === 'mac' ? 'Mac' : 'Windows'}에서만 실행됩니다.`
+              : '다른 사이트로 이동하면 EGDesk가 실행을 멈춥니다.'}
+          </p>
         </div>
 
         <div className="recorder-library__block">
@@ -103,6 +120,12 @@ export default async function RecorderScriptPage({ params }: Props) {
           ) : (
             <p>화면을 열고 이동합니다. 게시, 전송, 삭제, 결제 단계는 찾지 못했습니다.</p>
           )}
+          {desktop?.unnamedClicks ? (
+            <p className="is-final">
+              일부 클릭에는 버튼 이름이 없어 EGDesk가 전송·삭제·결제 단계를 알아보지 못할 수 있습니다. 처음 실행할 때는 화면을
+              지켜보세요.
+            </p>
+          ) : null}
         </div>
 
         {script.blanks.length > 0 ? (

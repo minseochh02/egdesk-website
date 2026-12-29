@@ -28,7 +28,7 @@ GEMINI_API_KEY=your-gemini-api-key
 
 These variables are required for **`/consent/[token]`** (marketing SMS opt-in/out), which calls the **`sms-consent-record`** edge function — not the public `record_sms_consent` RPC.
 
-## Public Browser Recorder library
+## Public recorder library (browser and desktop scripts)
 
 `/recorder/library` and `/api/recorder-library` need the `recorder_library_scripts` table
 (`egdesk-scratch/supabase/migrations/20261228120000_recorder_library.sql`).
