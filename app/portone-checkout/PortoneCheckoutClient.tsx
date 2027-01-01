@@ -10,6 +10,11 @@ type CheckoutConfig = {
   channelKey: string;
   orderName: string;
   totalAmount: number;
+  // Missing until the matching Supabase function is deployed.
+  termAmount?: number;
+  termMonths?: number;
+  unpaidAmount?: number;
+  unpaidDays?: number;
   currency: string;
   customer: { fullName: string; email: string; phoneNumber: string };
   customData?: Record<string, unknown>;
@@ -162,9 +167,9 @@ export function PortoneCheckoutClient() {
     }
   }, [status, cfg, startPay]);
 
-  const amountLabel = cfg
-    ? new Intl.NumberFormat('ko-KR', { style: 'currency', currency: 'KRW' }).format(cfg.totalAmount)
-    : '';
+  const formatWon = (amount: number) =>
+    new Intl.NumberFormat('ko-KR', { style: 'currency', currency: 'KRW' }).format(amount);
+  const amountLabel = cfg ? formatWon(cfg.totalAmount) : '';
 
   return (
     <div style={{ minHeight: '100vh', background: '#f5f6f8', color: '#111' }}>
@@ -181,13 +186,25 @@ export function PortoneCheckoutClient() {
             '-apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif',
         }}
       >
-        <h1 style={{ fontSize: 20, margin: '0 0 8px' }}>EGDesk Pro</h1>
+        <h1 style={{ fontSize: 20, margin: '0 0 8px' }}>EGDesk 호스팅</h1>
         <p style={{ margin: '0 0 16px', lineHeight: 1.5, color: '#444' }}>
-          카드로 1개월 이용권을 결제합니다. (자동갱신 없음)
+          카드로 {cfg?.termMonths ?? 3}개월 호스팅 이용권을 결제합니다. (자동갱신 없음)
         </p>
+        {cfg && !!cfg.unpaidAmount && cfg.termAmount !== undefined && (
+          <p style={{ margin: '0 0 16px', lineHeight: 1.6, color: '#444' }}>
+            {cfg.termMonths ?? 3}개월 이용료 {formatWon(cfg.termAmount)}
+            <br />
+            미납 {cfg.unpaidDays}일분 {formatWon(cfg.unpaidAmount)}
+          </p>
+        )}
         <div style={{ fontSize: 28, fontWeight: 700, marginBottom: 20 }}>
           {amountLabel || '불러오는 중…'}
         </div>
+        <p style={{ margin: '0 0 16px', fontSize: 13, lineHeight: 1.5, color: '#666' }}>
+          기간이 끝난 뒤에도 사이트는 계속 열려 있으며, 열려 있던 날만큼의 이용료가 다음 결제에
+          더해집니다. 3개월 동안 결제하지 않으면 사이트가 일시 중지됩니다. EGDesk에서 호스팅을
+          해지하면 더 이상 이용료가 쌓이지 않습니다.
+        </p>
         <button
           type="button"
           disabled={status === 'paying' || status === 'loading' || status === 'done'}

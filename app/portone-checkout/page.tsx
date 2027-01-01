@@ -3,7 +3,7 @@ import { Suspense } from 'react';
 import { PortoneCheckoutClient } from './PortoneCheckoutClient';
 
 export const metadata: Metadata = {
-  title: 'EGDesk Pro 결제',
+  title: 'EGDesk 호스팅 결제',
   robots: { index: false, follow: false },
 };
 

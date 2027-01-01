@@ -383,24 +383,30 @@ export default function TermsOfService() {
               </h2>
               <div className="text-gray-300 space-y-4 pl-11">
                 <p>
-                  <strong className="text-white">EGDesk Pro</strong> is offered as a prepaid annual license. Depending on the payment method you choose, this is either a one-time annual charge (e.g. via PortOne / KG이니시스 card payment in KRW) with no automatic renewal, or a recurring annual subscription (e.g. via PayPal) that renews automatically until cancelled.
+                  <strong className="text-white">What is paid.</strong> EGDesk is free to use, except for hosting. Hosting means opening a site from your computer to others through a public address provided by EGDesk, with or without your own domain. Building and previewing sites on your own computer, and publishing to your own account with another provider, do not need a plan.
                 </p>
                 <p>
-                  <strong className="text-white">Refunds.</strong> Because EGDesk Pro unlocks digital software features immediately upon payment, refund requests are handled as follows:
+                  <strong className="text-white">Hosting plan.</strong> Hosting is paid in advance for 3 months at a time, before your first site goes online. Depending on the payment method you choose, this is either a one-time charge (e.g. via PortOne / KG이니시스 card payment in KRW) with no automatic renewal, or a subscription (e.g. via PayPal) that renews every 3 months until cancelled.
+                </p>
+                <p>
+                  <strong className="text-white">When a paid period ends.</strong> If you do not pay for the next period and do not cancel, your sites stay online. Each day on which a site is online and visited is charged at the plan price divided by 90, and is added to your next payment. The unpaid amount never exceeds the price of one 3-month period. After 3 months without payment your sites are paused. Nothing is deleted, and they come back once you pay.
+                </p>
+                <p>
+                  <strong className="text-white">Refunds.</strong> Because hosting is available immediately upon payment, refund requests are handled as follows:
                 </p>
                 <ul className="list-disc pl-6 space-y-2">
                   <li>
-                    If you request a refund within <strong className="text-white">7 days</strong> of purchase and have not substantially used the Pro features unlocked by your payment, we will issue a full refund.
+                    If you request a refund within <strong className="text-white">7 days</strong> of purchase and have not substantially used hosting, we will issue a full refund.
                   </li>
                   <li>
-                    After 7 days, or once the Pro features have been substantially used, refunds are not available except where required by the Act on Consumer Protection in Electronic Commerce (전자상거래 등에서의 소비자보호에 관한 법률) or other applicable law.
+                    After 7 days, or once hosting has been substantially used, refunds are not available except where required by the Act on Consumer Protection in Electronic Commerce (전자상거래 등에서의 소비자보호에 관한 법률) or other applicable law.
                   </li>
                   <li>
                     Duplicate charges, failed activations, or billing errors on our part are corrected or refunded in full once verified.
                   </li>
                 </ul>
                 <p>
-                  <strong className="text-white">Cancellation.</strong> You may stop using the Service at any time. For prepaid annual licenses, cancellation does not trigger a partial refund for the unused portion of the term except as described above. For recurring subscriptions (e.g. PayPal), cancelling stops future renewal charges; access continues until the end of the period you already paid for.
+                  <strong className="text-white">Cancellation.</strong> You may cancel hosting in EGDesk at any time. Your sites stay online until the end of the period you already paid for, future renewal charges stop, and no further days are added. If you cancel after that period has ended, your sites go offline right away and only the days already added remain due, payable if you start hosting again. Cancellation does not trigger a partial refund for the unused portion of the period except as described above.
                 </p>
                 <p>
                   To request a refund or cancellation, contact us using the information below with your order or payment ID.
