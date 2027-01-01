@@ -128,6 +128,17 @@ export default async function RecorderScriptPage({ params }: Props) {
           ) : null}
         </div>
 
+        {entry.effects.certificate ? (
+          <div className="recorder-library__block">
+            <h2>인증서 로그인</h2>
+            <p>
+              내 PC에 있는 공동인증서로 로그인합니다. 은행 인증서 창에 선택된 인증서를 사용하며, 스크립트에는 인증서 정보가 들어
+              있지 않습니다. 인증서 비밀번호는 로그인할 때마다 한 번만 입력하고, 틀려도 다시 시도하지 않습니다. Chrome이 설치된
+              Windows PC에서만 실행됩니다.
+            </p>
+          </div>
+        ) : null}
+
         {script.blanks.length > 0 ? (
           <div className="recorder-library__block">
             <h2>내가 입력할 내용</h2>

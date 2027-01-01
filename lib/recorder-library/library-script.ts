@@ -50,6 +50,8 @@ export const LIBRARY_MAX_STEPS = 500;
 export const LIBRARY_TITLE_MAX = 80;
 export const LIBRARY_DESCRIPTION_MAX = 600;
 const MAX_LOOP_DEPTH = 2;
+/** Banks where EGDesk can sign in with the certificate on the person's own PC, and their site. */
+export const CERTIFICATE_BANKS: Record<string, string> = { ibk: 'ibk.co.kr' };
 
 export interface LibraryScript {
   format: typeof LIBRARY_SCRIPT_FORMAT | typeof DESKTOP_SCRIPT_FORMAT;
@@ -71,6 +73,8 @@ export interface LibraryEffects {
   uploads: boolean;
   downloads: boolean;
   finalSteps: FinalStepKind[];
+  /** Signs in to a bank with the certificate of the person who runs it. Works only on Windows. */
+  certificate?: true;
   /** Only on desktop scripts. */
   desktop?: {
     apps: string[];
@@ -168,6 +172,14 @@ const STEP_FIELDS: Record<string, Record<string, FieldCheck>> = {
   },
   fileUpload: { ...TARGET, ...CONFIRM, blank: text },
   savePageHtml: {},
+  // The certificate is never named here: it is the one in the bank's window on the person's own PC.
+  nativeCert: {
+    bankId: oneOf(...Object.keys(CERTIFICATE_BANKS)),
+    blank: text,
+    usesCredential: bool,
+    inputType: oneOf('password'),
+    isOpenedByStepBefore: bool,
+  },
   forEachRow: {
     ...CONFIRM,
     query: text,
@@ -366,6 +378,41 @@ function validateStep(
   return total;
 }
 
+/**
+ * Wrong passwords can lock a certificate, so its password is typed once per run, at its own bank,
+ * and cannot be mixed up with another password.
+ */
+export function certificateErrors({ steps, blanks, sites }: LibraryScript): string[] {
+  const all: LibraryStep[] = [];
+  const nested: LibraryStep[] = [];
+  walkSteps(steps, (step, path) => (path.length > 1 ? nested : all).push(step));
+  const isCertificate = (step: LibraryStep) => step.type === 'nativeCert';
+  const [step, ...more] = all.filter(isCertificate);
+  if (nested.some(isCertificate)) return ['A certificate sign-in cannot be repeated for each row.'];
+  if (!step) return [];
+  if (more.length > 0) return ['It signs in with a certificate more than once.'];
+  const errors: string[] = [];
+  const bank = hasOwn(CERTIFICATE_BANKS, String(step.bankId)) ? CERTIFICATE_BANKS[String(step.bankId)] : null;
+  if (!bank) errors.push('It signs in with a certificate at a bank that EGDesk does not know.');
+  else if (!sites.some((site) => isAllowedHost(site, [bank]))) {
+    errors.push(`It signs in with a certificate for ${bank}, which is not in the list of sites.`);
+  }
+  const passwords = blanks.filter((blank) => blank.kind === 'password');
+  if (!passwords.some((blank) => blank.id === step.blank)) {
+    errors.push('The person who adds the script must fill in the certificate password.');
+  }
+  if (passwords.length > 1 || [...all, ...nested].some((other) => other !== step && other.blank === step.blank)) {
+    errors.push('It signs in with a certificate and also types a password.');
+  }
+  return errors;
+}
+
+/** The blank for the certificate password, when the script signs in with a certificate. */
+export function certificateBlank(script: Pick<LibraryScript, 'steps' | 'blanks'>): LibraryBlank | undefined {
+  const step = script.steps.find((entry) => entry.type === 'nativeCert' && entry.disabled !== true);
+  return step && script.blanks.find((blank) => blank.id === step.blank);
+}
+
 function siteErrors(sites: unknown[]): string[] {
   const errors: string[] = [];
   if (sites.length === 0 || sites.length > 20) errors.push('A script must use 1 to 20 sites.');
@@ -456,6 +503,7 @@ export function validateLibraryScript(input: unknown): string[] {
     else total += validateDesktopStep(step, where, { apps: Array.isArray(apps) ? apps : [], platform, blanks }, errors);
   });
   if (total > LIBRARY_MAX_STEPS) errors.push(`The script has more than ${LIBRARY_MAX_STEPS} steps.`);
+  if (!desktop && errors.length === 0) errors.push(...certificateErrors(script));
   const first = script.steps.find((step) => step?.disabled !== true);
   if (first && !desktop && first.type !== 'navigate') errors.push('The first step must open a site.');
   if (first && desktop && first.type !== 'catalogLaunch') errors.push('The first step must open an app.');
@@ -486,17 +534,20 @@ export function libraryEffects(script: Pick<LibraryScript, 'steps' | 'apps' | 'p
   let uploads = false;
   let downloads = false;
   let unnamedClicks = false;
+  let certificate = false;
   walkSteps(script.steps, (step) => {
     if (step.disabled === true) return;
     if (step.confirm) finals.add(step.confirm);
     if (step.type === 'fileUpload') uploads = true;
     if (['download', 'savePageHtml', 'fileDownload', 'saveDialog'].includes(step.type)) downloads = true;
+    if (step.type === 'nativeCert') certificate = true;
     if (isPositionOnly(step)) unnamedClicks = true;
   });
   return {
     uploads,
     downloads,
     finalSteps: FINAL_STEP_KINDS.filter((kind) => finals.has(kind)),
+    ...(certificate ? { certificate } : {}),
     ...(script.apps && script.platform ? { desktop: { apps: script.apps, platform: script.platform, unnamedClicks } } : {}),
   };
 }
@@ -510,6 +561,7 @@ export function needsNewConsent(previous: LibraryScript, next: LibraryScript): b
     (next.apps ?? []).some((app) => !isListedApp(app, previous.apps ?? [])) ||
     (after.desktop?.unnamedClicks === true && before.desktop?.unnamedClicks !== true) ||
     (after.uploads && !before.uploads) ||
+    (after.certificate === true && !before.certificate) ||
     after.finalSteps.some((kind) => !before.finalSteps.includes(kind))
   );
 }
@@ -535,6 +587,7 @@ const WORDS: Record<string, [ko: string, en: string]> = {
   untilGone: ['사라질 때까지 클릭', 'Click until gone'],
   upload: ['사용자가 고른 파일 올리기', 'Upload a file you choose'],
   save: ['페이지를 내 PC에 저장', 'Save the page on your PC'],
+  nativeCert: ['내 PC에 있는 인증서로 로그인', 'Sign in with the certificate on your PC'],
   loop: ['목록의 각 행마다 반복', 'Repeat for each row'],
 };
 
