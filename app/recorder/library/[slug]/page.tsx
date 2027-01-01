@@ -69,6 +69,15 @@ export default async function RecorderScriptPage({ params }: Props) {
           <span className="recorder-library__kind">{kindLabel(entry.effects)}</span>
         </p>
         <p className="recorder-library__lead">{entry.description}</p>
+        <p className="recorder-library__actions">
+          <a
+            href={`/api/recorder-library/${entry.slug}/file`}
+            className="btn-secondary btn-download"
+            download={`${entry.slug}.json`}
+          >
+            스크립트 파일 받기
+          </a>
+        </p>
 
         {entry.official ? null : (
           <p className="recorder-library__warning">
@@ -90,6 +99,7 @@ export default async function RecorderScriptPage({ params }: Props) {
             <li>Public library를 누르고 “{entry.title}”을(를) 찾습니다.</li>
             <li>Add를 누르고 필요한 내용을 입력합니다.</li>
           </ol>
+          <p>스크립트 파일은 위에서 받을 수 있습니다. EGDesk가 저장하는 JSON과 같습니다.</p>
         </div>
 
         <div className="recorder-library__block">

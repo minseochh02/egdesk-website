@@ -20,13 +20,25 @@
     flex-direction: column;
     height: 100%;
     padding: 1.5rem;
+}
+
+.landing-page .recorder-library__card-link {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
     color: inherit;
     text-decoration: none;
 }
 
-.landing-page .recorder-library__card:focus-visible {
+.landing-page .recorder-library__card-link:focus-visible {
     outline: 2px solid var(--accent-blue);
     outline-offset: 3px;
+}
+
+.landing-page .recorder-library__download {
+    width: 100%;
+    min-height: 44px;
+    margin-top: 1rem;
 }
 
 .landing-page .recorder-library__source {
@@ -95,6 +107,10 @@
     color: #cbd5e1;
     white-space: pre-line;
     overflow-wrap: anywhere;
+    margin-bottom: 1.25rem;
+}
+
+.landing-page .recorder-library__actions {
     margin-bottom: 2rem;
 }
 

@@ -50,24 +50,33 @@ export default function LibraryGrid({ scripts }: { scripts: LibrarySummary[] }) 
       <ul className="recorder-library__grid">
         {shown.map((script) => (
           <li key={script.slug}>
-            <Link href={`/recorder/library/${script.slug}`} className="glass-card recorder-library__card">
-              <span className="recorder-library__source">
-                {script.official ? <strong>EGDesk 공식</strong> : script.authorName}
-                <span className="recorder-library__kind">{kindLabel(script.effects)}</span>
-              </span>
-              <h2>{script.title}</h2>
-              <p>{script.description}</p>
-              <span className="recorder-library__facts">
-                {placesOf(script).slice(0, 3).join(', ')}
-                {placesOf(script).length > 3 ? ` 외 ${placesOf(script).length - 3}개` : ''}
-                {effectLabels(script.effects).map((effect) => (
-                  <span key={effect.text} className={effect.final ? 'is-final' : undefined}>
-                    {' · '}
-                    {effect.text}
-                  </span>
-                ))}
-              </span>
-            </Link>
+            <div className="glass-card recorder-library__card">
+              <Link href={`/recorder/library/${script.slug}`} className="recorder-library__card-link">
+                <span className="recorder-library__source">
+                  {script.official ? <strong>EGDesk 공식</strong> : script.authorName}
+                  <span className="recorder-library__kind">{kindLabel(script.effects)}</span>
+                </span>
+                <h2>{script.title}</h2>
+                <p>{script.description}</p>
+                <span className="recorder-library__facts">
+                  {placesOf(script).slice(0, 3).join(', ')}
+                  {placesOf(script).length > 3 ? ` 외 ${placesOf(script).length - 3}개` : ''}
+                  {effectLabels(script.effects).map((effect) => (
+                    <span key={effect.text} className={effect.final ? 'is-final' : undefined}>
+                      {' · '}
+                      {effect.text}
+                    </span>
+                  ))}
+                </span>
+              </Link>
+              <a
+                href={`/api/recorder-library/${script.slug}/file`}
+                className="btn-secondary btn-download recorder-library__download"
+                download={`${script.slug}.json`}
+              >
+                스크립트 파일 받기
+              </a>
+            </div>
           </li>
         ))}
       </ul>
